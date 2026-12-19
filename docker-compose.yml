@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: market_local
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./shared/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market"]
+      interval: 3s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "127.0.0.1:15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: market
+      RABBITMQ_DEFAULT_PASS: market_local
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+  orders:
+    build:
+      context: .
+      dockerfile: src/Orders/Dockerfile
+    environment:
+      ConnectionStrings__Db: Host=postgres;Database=orders_db;Username=market;Password=market_local
+      Rabbit__Host: rabbitmq
+      Rabbit__User: market
+      Rabbit__Password: market_local
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  payments:
+    build:
+      context: .
+      dockerfile: src/Payments/Dockerfile
+    environment:
+      ConnectionStrings__Db: Host=postgres;Database=payments_db;Username=market;Password=market_local
+      Rabbit__Host: rabbitmq
+      Rabbit__User: market
+      Rabbit__Password: market_local
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  gateway:
+    build:
+      context: .
+      dockerfile: src/Gateway/Dockerfile
+    environment:
+      OrdersUrl: http://orders:8080
+      PaymentsUrl: http://payments:8080
+    ports:
+      - "8080:8080"
+    depends_on: [orders, payments]
+    restart: unless-stopped
+volumes:
+  pgdata:

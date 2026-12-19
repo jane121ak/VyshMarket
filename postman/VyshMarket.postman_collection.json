@@ -1,0 +1,13 @@
+{
+  "info": {"name": "ВышМаркет API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [{"key": "baseUrl", "value": "http://localhost:8080"}, {"key": "userId", "value": "egor"}, {"key": "orderId", "value": "REPLACE_WITH_ORDER_ID"}],
+  "item": [
+    {"name": "Health", "request": {"method": "GET", "url": "{{baseUrl}}/health"}},
+    {"name": "Create account", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"userId\":\"{{userId}}\"}"}, "url": "{{baseUrl}}/api/accounts"}},
+    {"name": "Top up", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"amount\":10000}"}, "url": "{{baseUrl}}/api/accounts/{{userId}}/topups"}},
+    {"name": "Balance", "request": {"method": "GET", "url": "{{baseUrl}}/api/accounts/{{userId}}"}},
+    {"name": "Create order", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"userId\":\"{{userId}}\",\"amount\":2500}"}, "url": "{{baseUrl}}/api/orders"}, "event": [{"listen": "test", "script": {"exec": ["if (pm.response.code === 202) pm.collectionVariables.set('orderId', pm.response.json().id);"], "type": "text/javascript"}}]},
+    {"name": "List orders", "request": {"method": "GET", "url": "{{baseUrl}}/api/orders?userId={{userId}}"}},
+    {"name": "Order status", "request": {"method": "GET", "url": "{{baseUrl}}/api/orders/{{orderId}}?userId={{userId}}"}}
+  ]
+}
